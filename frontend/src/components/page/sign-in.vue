@@ -89,11 +89,7 @@
               clearable
               class="campus-email-input">
               <template #prefix><el-icon><Message /></el-icon></template>
-              <template #append>
-                <el-select v-model="emailSuffix" class="email-suffix-select">
-                  <el-option v-for="s in emailSuffixes" :key="s" :label="s" :value="s" />
-                </el-select>
-              </template>
+              <template #append>@campus.edu.cn</template>
             </el-input>
           </el-form-item>
 
@@ -185,8 +181,6 @@ export default {
       timer: null,
       devCodeTip: '',
       emailPrefix: '',
-      emailSuffix: '@campus.edu.cn',
-      emailSuffixes: ['@campus.edu.cn', '@stu.edu.cn', '@edu.cn'],
       userInfo: {
         accountNumber: '',
         userPassword: '',
@@ -213,7 +207,7 @@ export default {
       if (raw.includes('@')) {
         return raw.toLowerCase();
       }
-      return `${raw}${this.emailSuffix}`.toLowerCase();
+      return `${raw}@campus.edu.cn`.toLowerCase();
     },
     handleSendCode() {
       const email = this.buildFullCampusEmail();

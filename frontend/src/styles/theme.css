@@ -148,22 +148,11 @@ body {
 /* 邮箱后缀拼接控件统一样式 */
 .campus-email-input .el-input-group__append {
   background-color: #f3f6f4;
-  color: #36453e;
-  font-weight: 500;
-  padding: 0 6px;
-  border-color: var(--campus-border-strong);
-}
-
-.campus-email-input .email-suffix-select {
-  width: 158px;
-}
-
-.campus-email-input .email-suffix-select .el-select__wrapper {
-  box-shadow: none !important;
-  background: transparent;
-  padding: 0 8px;
-  font-weight: 500;
   color: #2f4038;
+  font-weight: 500;
+  padding: 0 14px;
+  border-color: var(--campus-border-strong);
+  user-select: none;
 }
 
 /* 细滚动条 */

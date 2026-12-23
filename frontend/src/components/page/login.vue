@@ -75,11 +75,7 @@
                   <template #prefix>
                     <el-icon><Message /></el-icon>
                   </template>
-                  <template #append>
-                    <el-select v-model="codeForm.emailSuffix" class="email-suffix-select" size="large">
-                      <el-option v-for="s in emailSuffixes" :key="s" :label="s" :value="s" />
-                    </el-select>
-                  </template>
+                  <template #append>@campus.edu.cn</template>
                 </el-input>
               </el-form-item>
               <el-form-item label="邮箱验证码">
@@ -152,14 +148,12 @@ export default {
       countdown: 0,
       timer: null,
       devCodeTip: '',
-      emailSuffixes: ['@campus.edu.cn', '@stu.edu.cn', '@edu.cn'],
       pwdForm: {
         accountNumber: '',
         userPassword: ''
       },
       codeForm: {
         emailPrefix: '',
-        emailSuffix: '@campus.edu.cn',
         verifyCode: ''
       }
     };
@@ -177,7 +171,7 @@ export default {
       if (raw.includes('@')) {
         return raw.toLowerCase();
       }
-      return `${raw}${this.codeForm.emailSuffix}`.toLowerCase();
+      return `${raw}@campus.edu.cn`.toLowerCase();
     },
     handleSendCode() {
       const email = this.buildFullCampusEmail();
