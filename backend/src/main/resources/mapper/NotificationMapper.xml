@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.NotificationMapper">
+    <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.Notification">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="type" jdbcType="VARCHAR" property="type"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="related_id" jdbcType="BIGINT" property="relatedId"/>
+        <result column="related_url" jdbcType="VARCHAR" property="relatedUrl"/>
+        <result column="is_read" jdbcType="TINYINT" property="isRead"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.campus.secondhand.entity.Notification" useGeneratedKeys="true" keyProperty="id">
+        insert into sh_notification (user_id, type, title, content, related_id, related_url, is_read, create_time)
+        values (#{userId}, #{type}, #{title}, #{content}, #{relatedId}, #{relatedUrl}, #{isRead}, #{createTime})
+    </insert>
+
+    <select id="selectByUser" resultMap="BaseResultMap">
+        select id, user_id, type, title, content, related_id, related_url, is_read, create_time
+        from sh_notification
+        where user_id = #{userId}
+        <if test="type != null and type != '' and type != 'ALL'">
+            and type = #{type}
+        </if>
+        order by create_time desc, id desc
+        limit #{limit}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        select count(*) from sh_notification
+        where user_id = #{userId} and is_read = 0
+    </select>
+
+    <select id="countUnreadGrouped" resultType="java.util.Map">
+        select type, count(*) as cnt
+        from sh_notification
+        where user_id = #{userId} and is_read = 0
+        group by type
+    </select>
+
+    <update id="markRead">
+        update sh_notification
+        set is_read = 1
+        where id = #{id} and user_id = #{userId}
+    </update>
+
+    <update id="markAllRead">
+        update sh_notification
+        set is_read = 1
+        where user_id = #{userId} and is_read = 0
+        <if test="type != null and type != '' and type != 'ALL'">
+            and type = #{type}
+        </if>
+    </update>
+</mapper>

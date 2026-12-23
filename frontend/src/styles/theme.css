@@ -1,0 +1,182 @@
+/* ==========================================================================
+   校园二手交易平台 · 自然克制校园风设计令牌（Warm Paper & Pine Teal）
+   ========================================================================== */
+
+:root {
+  /* 品牌与强调色 */
+  --campus-primary: #137963;
+  --campus-primary-hover: #0f6351;
+  --campus-primary-soft: #ecf5f2;
+  --campus-primary-border: #c5e3da;
+
+  /* 价格与状态色 */
+  --campus-price: #d94a2b;
+  --campus-warm: #c97a16;
+  --campus-warm-soft: #fdf6ec;
+
+  /* 中性纸感底色与边框 */
+  --campus-bg: #f6f7f5;
+  --campus-surface: #ffffff;
+  --campus-surface-muted: #f2f4f2;
+  --campus-border: #e5e8e4;
+  --campus-border-strong: #d5dad4;
+
+  /* 文字层级 */
+  --campus-text: #1c2420;
+  --campus-text-secondary: #525e58;
+  --campus-text-muted: #86918b;
+
+  /* 投影与圆角 */
+  --campus-shadow-xs: 0 1px 2px rgba(20, 32, 26, 0.04);
+  --campus-shadow-sm: 0 4px 12px rgba(20, 32, 26, 0.06);
+  --campus-shadow-md: 0 10px 26px rgba(20, 32, 26, 0.08);
+  --campus-radius-sm: 6px;
+  --campus-radius-md: 10px;
+  --campus-radius-lg: 14px;
+
+  /* 覆写 Element Plus 主题色变量，全站组件自动协同 */
+  --el-color-primary: #137963;
+  --el-color-primary-light-3: #3e9682;
+  --el-color-primary-light-5: #6bb2a1;
+  --el-color-primary-light-7: #9bcec2;
+  --el-color-primary-light-8: #bce0d7;
+  --el-color-primary-light-9: #ecf5f2;
+  --el-color-primary-dark-2: #0f6351;
+
+  --el-color-success: #2a8a56;
+  --el-color-warning: #c97a16;
+  --el-color-danger: #d14334;
+  --el-border-color: #e5e8e4;
+  --el-border-color-light: #edf0ec;
+  --el-border-color-lighter: #f1f3f0;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f6f7f5;
+  --el-text-color-primary: #1c2420;
+  --el-text-color-regular: #45514b;
+  --el-text-color-secondary: #7b8680;
+  --el-border-radius-base: 8px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--campus-bg);
+  color: var(--campus-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 数字等宽对齐，价格、信用分、统计数字更利落 */
+.tabular-num,
+.item-price,
+.budget-price,
+.price-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 统一卡片质感：轻描边 + 克制投影 */
+.el-card {
+  border: 1px solid var(--campus-border);
+  border-radius: var(--campus-radius-md);
+  box-shadow: var(--campus-shadow-xs);
+  background-color: var(--campus-surface);
+}
+
+.el-card.is-always-shadow {
+  box-shadow: var(--campus-shadow-sm);
+}
+
+.el-card.is-hover-shadow:hover {
+  box-shadow: var(--campus-shadow-sm);
+  border-color: var(--campus-border-strong);
+}
+
+.el-card__header {
+  border-bottom: 1px solid var(--campus-border);
+}
+
+/* 输入框与按钮微调 */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  box-shadow: 0 0 0 1px var(--campus-border-strong) inset;
+  transition: box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px #b6c0ba inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--campus-primary) inset, 0 0 0 3px rgba(19, 121, 99, 0.1) !important;
+}
+
+.el-button {
+  font-weight: 500;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--campus-primary);
+  --el-button-border-color: var(--campus-primary);
+  --el-button-hover-bg-color: var(--campus-primary-hover);
+  --el-button-hover-border-color: var(--campus-primary-hover);
+  --el-button-active-bg-color: #0b4f41;
+  --el-button-active-border-color: #0b4f41;
+}
+
+.el-dialog {
+  border-radius: var(--campus-radius-lg);
+  overflow: hidden;
+}
+
+.el-table {
+  --el-table-header-bg-color: #f6f8f6;
+  --el-table-row-hover-bg-color: #f4f8f6;
+  --el-table-border-color: #eaece8;
+}
+
+/* 邮箱后缀拼接控件统一样式 */
+.campus-email-input .el-input-group__append {
+  background-color: #f3f6f4;
+  color: #36453e;
+  font-weight: 500;
+  padding: 0 6px;
+  border-color: var(--campus-border-strong);
+}
+
+.campus-email-input .email-suffix-select {
+  width: 158px;
+}
+
+.campus-email-input .email-suffix-select .el-select__wrapper {
+  box-shadow: none !important;
+  background: transparent;
+  padding: 0 8px;
+  font-weight: 500;
+  color: #2f4038;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cfd6d1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #adb7b1;
+}

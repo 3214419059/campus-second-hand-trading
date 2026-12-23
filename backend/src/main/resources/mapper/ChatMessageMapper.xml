@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.ChatMessageMapper">
+    <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.ChatMessage">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="sender_id" jdbcType="BIGINT" property="senderId"/>
+        <result column="receiver_id" jdbcType="BIGINT" property="receiverId"/>
+        <result column="idle_id" jdbcType="BIGINT" property="idleId"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="msg_type" jdbcType="TINYINT" property="msgType"/>
+        <result column="is_read" jdbcType="TINYINT" property="isRead"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.campus.secondhand.entity.ChatMessage" useGeneratedKeys="true" keyProperty="id">
+        insert into sh_chat_message (sender_id, receiver_id, idle_id, content, msg_type, is_read, create_time)
+        values (#{senderId}, #{receiverId}, #{idleId}, #{content}, #{msgType}, #{isRead}, #{createTime})
+    </insert>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select id, sender_id, receiver_id, idle_id, content, msg_type, is_read, create_time
+        from sh_chat_message
+        where id = #{id}
+    </select>
+
+    <update id="updateContent">
+        update sh_chat_message
+        set content = #{content}
+        where id = #{id}
+    </update>
+
+    <select id="selectConversation" resultMap="BaseResultMap">
+        select id, sender_id, receiver_id, idle_id, content, msg_type, is_read, create_time
+        from sh_chat_message
+        where (sender_id = #{userId} and receiver_id = #{peerId})
+           or (sender_id = #{peerId} and receiver_id = #{userId})
+        order by create_time asc, id asc
+    </select>
+
+    <select id="selectRecentUserMessages" resultMap="BaseResultMap">
+        select id, sender_id, receiver_id, idle_id, content, msg_type, is_read, create_time
+        from sh_chat_message
+        where sender_id = #{userId} or receiver_id = #{userId}
+        order by create_time desc, id desc
+    </select>
+
+    <update id="markAsRead">
+        update sh_chat_message
+        set is_read = 1
+        where receiver_id = #{receiverId} and sender_id = #{senderId} and is_read = 0
+    </update>
+
+    <select id="countUnread" resultType="int">
+        select count(*) from sh_chat_message
+        where receiver_id = #{receiverId} and is_read = 0
+    </select>
+
+    <select id="countUnreadFromSender" resultType="int">
+        select count(*) from sh_chat_message
+        where receiver_id = #{receiverId} and sender_id = #{senderId} and is_read = 0
+    </select>
+</mapper>

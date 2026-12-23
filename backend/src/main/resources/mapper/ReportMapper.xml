@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.ReportMapper">
+    <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.Report">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="reporter_id" jdbcType="BIGINT" property="reporterId"/>
+        <result column="idle_id" jdbcType="BIGINT" property="idleId"/>
+        <result column="order_id" jdbcType="BIGINT" property="orderId"/>
+        <result column="target_user_id" jdbcType="BIGINT" property="targetUserId"/>
+        <result column="report_scene" jdbcType="VARCHAR" property="reportScene"/>
+        <result column="reason_type" jdbcType="VARCHAR" property="reasonType"/>
+        <result column="reason_detail" jdbcType="VARCHAR" property="reasonDetail"/>
+        <result column="evidence_urls" jdbcType="VARCHAR" property="evidenceUrls"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="handle_remark" jdbcType="VARCHAR" property="handleRemark"/>
+        <result column="handler_id" jdbcType="BIGINT" property="handlerId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="handle_time" jdbcType="TIMESTAMP" property="handleTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, reporter_id, idle_id, order_id, target_user_id, report_scene,
+        reason_type, reason_detail, evidence_urls, status, handle_remark, handler_id, create_time, handle_time
+    </sql>
+
+    <insert id="insert" parameterType="com.campus.secondhand.entity.Report" useGeneratedKeys="true" keyProperty="id">
+        insert into sh_report (
+            reporter_id, idle_id, order_id, target_user_id, report_scene,
+            reason_type, reason_detail, evidence_urls, status, create_time
+        )
+        values (
+            #{reporterId}, #{idleId}, #{orderId}, #{targetUserId}, #{reportScene},
+            #{reasonType}, #{reasonDetail}, #{evidenceUrls}, #{status}, #{createTime}
+        )
+    </insert>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_report
+        where id = #{id}
+    </select>
+
+    <select id="selectByReporterId" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_report
+        where reporter_id = #{reporterId}
+        order by create_time desc
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_report
+        <where>
+            <if test="status != null">
+                status = #{status}
+            </if>
+        </where>
+        order by field(status, 0, 1, 2), create_time desc
+        limit #{begin}, #{nums}
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        select count(*) from sh_report
+        <where>
+            <if test="status != null">
+                status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <update id="updateHandleStatus" parameterType="com.campus.secondhand.entity.Report">
+        update sh_report
+        set status = #{status},
+            handle_remark = #{handleRemark},
+            handler_id = #{handlerId},
+            handle_time = #{handleTime}
+        where id = #{id}
+    </update>
+</mapper>

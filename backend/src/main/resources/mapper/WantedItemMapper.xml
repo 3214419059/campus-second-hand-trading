@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.WantedItemMapper">
+    <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.WantedItem">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="category_label" jdbcType="INTEGER" property="categoryLabel"/>
+        <result column="max_price" jdbcType="DECIMAL" property="maxPrice"/>
+        <result column="item_condition" jdbcType="VARCHAR" property="itemCondition"/>
+        <result column="trade_place" jdbcType="VARCHAR" property="tradePlace"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, title, description, category_label, max_price, item_condition,
+        trade_place, status, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.campus.secondhand.entity.WantedItem" useGeneratedKeys="true" keyProperty="id">
+        insert into sh_wanted_item (
+            user_id, title, description, category_label, max_price, item_condition,
+            trade_place, status, create_time, update_time
+        )
+        values (
+            #{userId}, #{title}, #{description}, #{categoryLabel}, #{maxPrice}, #{itemCondition},
+            #{tradePlace}, #{status}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_wanted_item
+        where id = #{id}
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_wanted_item
+        where user_id = #{userId} and status != 0
+        order by update_time desc, id desc
+    </select>
+
+    <sql id="Search_Where">
+        where status != 0
+        <if test="status != null and status > 0">
+            and status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (title like concat('%', #{keyword}, '%') or description like concat('%', #{keyword}, '%'))
+        </if>
+        <if test="categoryLabel != null and categoryLabel > 0">
+            and category_label = #{categoryLabel}
+        </if>
+    </sql>
+
+    <select id="searchWantedItems" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sh_wanted_item
+        <include refid="Search_Where"/>
+        order by field(status, 1, 2), create_time desc, id desc
+        limit #{begin}, #{nums}
+    </select>
+
+    <select id="countSearchWantedItems" resultType="int">
+        select count(*) from sh_wanted_item
+        <include refid="Search_Where"/>
+    </select>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.campus.secondhand.entity.WantedItem">
+        update sh_wanted_item
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="categoryLabel != null">category_label = #{categoryLabel},</if>
+            <if test="maxPrice != null">max_price = #{maxPrice},</if>
+            <if test="itemCondition != null">item_condition = #{itemCondition},</if>
+            <if test="tradePlace != null">trade_place = #{tradePlace},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        where id = #{id}
+    </update>
+</mapper>

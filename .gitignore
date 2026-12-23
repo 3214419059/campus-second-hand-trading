@@ -1,0 +1,30 @@
+# 本地私有敏感配置（切勿提交到公开仓库）
+application-local.yml
+backend/src/main/resources/application-local.yml
+*.local.yml
+.env
+.env.*
+
+# Java / Maven 构建产物与日志
+backend/target/
+target/
+backend/logs/
+logs/
+*.log
+xmtp/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+.vite/
+
+# IDE 与系统临时文件
+.idea/
+backend/.idea/
+frontend/.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

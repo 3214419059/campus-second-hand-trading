@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.OrderMapper">
+  <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.Order">
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="order_number" jdbcType="VARCHAR" property="orderNumber" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="idle_id" jdbcType="BIGINT" property="idleId" />
+    <result column="order_price" jdbcType="DECIMAL" property="orderPrice" />
+    <result column="payment_status" jdbcType="TINYINT" property="paymentStatus" />
+    <result column="payment_way" jdbcType="VARCHAR" property="paymentWay" />
+    <result column="trade_type" jdbcType="TINYINT" property="tradeType" />
+    <result column="meetup_time" jdbcType="VARCHAR" property="meetupTime" />
+    <result column="order_remark" jdbcType="VARCHAR" property="orderRemark" />
+    <result column="cancel_reason" jdbcType="VARCHAR" property="cancelReason" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="payment_time" jdbcType="TIMESTAMP" property="paymentTime" />
+    <result column="accept_time" jdbcType="TIMESTAMP" property="acceptTime" />
+    <result column="deliver_time" jdbcType="TIMESTAMP" property="deliverTime" />
+    <result column="finish_time" jdbcType="TIMESTAMP" property="finishTime" />
+    <result column="order_status" jdbcType="TINYINT" property="orderStatus" />
+    <result column="is_deleted" jdbcType="TINYINT" property="isDeleted" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    id, order_number, user_id, idle_id, order_price, payment_status, payment_way,
+    trade_type, meetup_time, order_remark, cancel_reason,
+    create_time, payment_time, accept_time, deliver_time, finish_time, order_status, is_deleted
+  </sql>
+
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    where id = #{id,jdbcType=BIGINT}
+  </select>
+
+  <select id="getMyOrder" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    where user_id = #{userId,jdbcType=BIGINT}
+    order by id desc
+  </select>
+
+  <select id="getAllOrder" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    order by id desc
+    limit #{begin}, #{nums}
+  </select>
+
+  <select id="getOrderByNumber" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    where order_number like concat('%', #{searchValue}, '%')
+    order by id desc
+    limit #{begin}, #{nums}
+  </select>
+
+  <select id="countAllOrder" resultType="int">
+    select count(*) from sh_order
+  </select>
+
+  <select id="findOrderByIdleIdList" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    where idle_id in
+    <foreach collection="idleIdList" index="index" item="id" open="(" separator="," close=")">
+      #{id}
+    </foreach>
+    order by id desc
+  </select>
+
+  <select id="countPendingByUserAndIdle" resultType="int">
+    select count(*) from sh_order
+    where user_id = #{userId} and idle_id = #{idleId} and order_status = 0
+  </select>
+
+  <select id="findPendingOrdersByIdleId" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from sh_order
+    where idle_id = #{idleId} and order_status = 0
+    order by id asc
+  </select>
+
+  <select id="countCompletedByBuyer" resultType="int">
+    select count(*) from sh_order
+    where user_id = #{userId} and order_status = 3
+  </select>
+
+  <select id="countCompletedBySeller" resultType="int">
+    select count(*)
+    from sh_order o
+    inner join sh_idle_item i on o.idle_id = i.id
+    where i.user_id = #{sellerId} and o.order_status = 3
+  </select>
+
+  <select id="findCompletedSoldOrdersBySeller" resultMap="BaseResultMap">
+    select o.id, o.order_number, o.user_id, o.idle_id, o.order_price, o.payment_status, o.payment_way,
+           o.trade_type, o.meetup_time, o.order_remark, o.cancel_reason,
+           o.create_time, o.payment_time, o.accept_time, o.deliver_time, o.finish_time, o.order_status, o.is_deleted
+    from sh_order o
+    inner join sh_idle_item i on o.idle_id = i.id
+    where i.user_id = #{sellerId} and o.order_status = 3
+    order by coalesce(o.finish_time, o.create_time) desc, o.id desc
+    limit #{limit}
+  </select>
+
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    delete from sh_order where id = #{id,jdbcType=BIGINT}
+  </delete>
+
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.campus.secondhand.entity.Order" useGeneratedKeys="true">
+    insert into sh_order (
+      order_number, user_id, idle_id, order_price, payment_status, payment_way,
+      trade_type, meetup_time, order_remark, cancel_reason,
+      create_time, payment_time, accept_time, deliver_time, finish_time, order_status, is_deleted
+    )
+    values (
+      #{orderNumber,jdbcType=VARCHAR}, #{userId,jdbcType=BIGINT}, #{idleId,jdbcType=BIGINT},
+      #{orderPrice,jdbcType=DECIMAL}, #{paymentStatus,jdbcType=TINYINT}, #{paymentWay,jdbcType=VARCHAR},
+      #{tradeType,jdbcType=TINYINT}, #{meetupTime,jdbcType=VARCHAR}, #{orderRemark,jdbcType=VARCHAR}, #{cancelReason,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP}, #{paymentTime,jdbcType=TIMESTAMP}, #{acceptTime,jdbcType=TIMESTAMP},
+      #{deliverTime,jdbcType=TIMESTAMP}, #{finishTime,jdbcType=TIMESTAMP}, #{orderStatus,jdbcType=TINYINT},
+      #{isDeleted,jdbcType=TINYINT}
+    )
+  </insert>
+
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.campus.secondhand.entity.Order" useGeneratedKeys="true">
+    insert into sh_order
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="orderNumber != null">order_number,</if>
+      <if test="userId != null">user_id,</if>
+      <if test="idleId != null">idle_id,</if>
+      <if test="orderPrice != null">order_price,</if>
+      <if test="paymentStatus != null">payment_status,</if>
+      <if test="paymentWay != null">payment_way,</if>
+      <if test="tradeType != null">trade_type,</if>
+      <if test="meetupTime != null">meetup_time,</if>
+      <if test="orderRemark != null">order_remark,</if>
+      <if test="cancelReason != null">cancel_reason,</if>
+      <if test="createTime != null">create_time,</if>
+      <if test="paymentTime != null">payment_time,</if>
+      <if test="acceptTime != null">accept_time,</if>
+      <if test="deliverTime != null">deliver_time,</if>
+      <if test="finishTime != null">finish_time,</if>
+      <if test="orderStatus != null">order_status,</if>
+      <if test="isDeleted != null">is_deleted,</if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="orderNumber != null">#{orderNumber,jdbcType=VARCHAR},</if>
+      <if test="userId != null">#{userId,jdbcType=BIGINT},</if>
+      <if test="idleId != null">#{idleId,jdbcType=BIGINT},</if>
+      <if test="orderPrice != null">#{orderPrice,jdbcType=DECIMAL},</if>
+      <if test="paymentStatus != null">#{paymentStatus,jdbcType=TINYINT},</if>
+      <if test="paymentWay != null">#{paymentWay,jdbcType=VARCHAR},</if>
+      <if test="tradeType != null">#{tradeType,jdbcType=TINYINT},</if>
+      <if test="meetupTime != null">#{meetupTime,jdbcType=VARCHAR},</if>
+      <if test="orderRemark != null">#{orderRemark,jdbcType=VARCHAR},</if>
+      <if test="cancelReason != null">#{cancelReason,jdbcType=VARCHAR},</if>
+      <if test="createTime != null">#{createTime,jdbcType=TIMESTAMP},</if>
+      <if test="paymentTime != null">#{paymentTime,jdbcType=TIMESTAMP},</if>
+      <if test="acceptTime != null">#{acceptTime,jdbcType=TIMESTAMP},</if>
+      <if test="deliverTime != null">#{deliverTime,jdbcType=TIMESTAMP},</if>
+      <if test="finishTime != null">#{finishTime,jdbcType=TIMESTAMP},</if>
+      <if test="orderStatus != null">#{orderStatus,jdbcType=TINYINT},</if>
+      <if test="isDeleted != null">#{isDeleted,jdbcType=TINYINT},</if>
+    </trim>
+  </insert>
+
+  <update id="updateByPrimaryKeySelective" parameterType="com.campus.secondhand.entity.Order">
+    update sh_order
+    <set>
+      <if test="orderNumber != null">order_number = #{orderNumber,jdbcType=VARCHAR},</if>
+      <if test="userId != null">user_id = #{userId,jdbcType=BIGINT},</if>
+      <if test="idleId != null">idle_id = #{idleId,jdbcType=BIGINT},</if>
+      <if test="orderPrice != null">order_price = #{orderPrice,jdbcType=DECIMAL},</if>
+      <if test="paymentStatus != null">payment_status = #{paymentStatus,jdbcType=TINYINT},</if>
+      <if test="paymentWay != null">payment_way = #{paymentWay,jdbcType=VARCHAR},</if>
+      <if test="tradeType != null">trade_type = #{tradeType,jdbcType=TINYINT},</if>
+      <if test="meetupTime != null">meetup_time = #{meetupTime,jdbcType=VARCHAR},</if>
+      <if test="orderRemark != null">order_remark = #{orderRemark,jdbcType=VARCHAR},</if>
+      <if test="cancelReason != null">cancel_reason = #{cancelReason,jdbcType=VARCHAR},</if>
+      <if test="createTime != null">create_time = #{createTime,jdbcType=TIMESTAMP},</if>
+      <if test="paymentTime != null">payment_time = #{paymentTime,jdbcType=TIMESTAMP},</if>
+      <if test="acceptTime != null">accept_time = #{acceptTime,jdbcType=TIMESTAMP},</if>
+      <if test="deliverTime != null">deliver_time = #{deliverTime,jdbcType=TIMESTAMP},</if>
+      <if test="finishTime != null">finish_time = #{finishTime,jdbcType=TIMESTAMP},</if>
+      <if test="orderStatus != null">order_status = #{orderStatus,jdbcType=TINYINT},</if>
+      <if test="isDeleted != null">is_deleted = #{isDeleted,jdbcType=TINYINT},</if>
+    </set>
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+
+  <update id="updateByPrimaryKey" parameterType="com.campus.secondhand.entity.Order">
+    update sh_order
+    set order_number = #{orderNumber,jdbcType=VARCHAR},
+      user_id = #{userId,jdbcType=BIGINT},
+      idle_id = #{idleId,jdbcType=BIGINT},
+      order_price = #{orderPrice,jdbcType=DECIMAL},
+      payment_status = #{paymentStatus,jdbcType=TINYINT},
+      payment_way = #{paymentWay,jdbcType=VARCHAR},
+      trade_type = #{tradeType,jdbcType=TINYINT},
+      meetup_time = #{meetupTime,jdbcType=VARCHAR},
+      order_remark = #{orderRemark,jdbcType=VARCHAR},
+      cancel_reason = #{cancelReason,jdbcType=VARCHAR},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      payment_time = #{paymentTime,jdbcType=TIMESTAMP},
+      accept_time = #{acceptTime,jdbcType=TIMESTAMP},
+      deliver_time = #{deliverTime,jdbcType=TIMESTAMP},
+      finish_time = #{finishTime,jdbcType=TIMESTAMP},
+      order_status = #{orderStatus,jdbcType=TINYINT},
+      is_deleted = #{isDeleted,jdbcType=TINYINT}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+
+  <select id="getTotalOrderAmount" resultType="java.math.BigDecimal">
+    select IFNULL(sum(order_price), 0) from sh_order where payment_status = 1
+  </select>
+
+  <select id="getOrderCountByDateRange" resultType="int">
+    select count(*) from sh_order
+    where create_time >= #{startDate} and create_time &lt; #{endDate}
+  </select>
+
+  <select id="getOrderAmountByDateRange" resultType="java.math.BigDecimal">
+    select IFNULL(sum(order_price), 0) from sh_order
+    where create_time >= #{startDate} and create_time &lt; #{endDate} and payment_status = 1
+  </select>
+</mapper>

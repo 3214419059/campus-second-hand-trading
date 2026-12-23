@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campus.secondhand.mapper.OrderReviewMapper">
+    <resultMap id="BaseResultMap" type="com.campus.secondhand.entity.OrderReview">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="order_id" jdbcType="BIGINT" property="orderId"/>
+        <result column="idle_id" jdbcType="BIGINT" property="idleId"/>
+        <result column="reviewer_id" jdbcType="BIGINT" property="reviewerId"/>
+        <result column="reviewee_id" jdbcType="BIGINT" property="revieweeId"/>
+        <result column="reviewer_role" jdbcType="VARCHAR" property="reviewerRole"/>
+        <result column="rating" jdbcType="TINYINT" property="rating"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="credit_delta" jdbcType="INTEGER" property="creditDelta"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.campus.secondhand.entity.OrderReview" useGeneratedKeys="true" keyProperty="id">
+        insert into sh_order_review (
+            order_id, idle_id, reviewer_id, reviewee_id, reviewer_role, rating, content, credit_delta, create_time
+        )
+        values (
+            #{orderId}, #{idleId}, #{reviewerId}, #{revieweeId}, #{reviewerRole}, #{rating}, #{content}, #{creditDelta}, #{createTime}
+        )
+    </insert>
+
+    <select id="selectByOrderAndReviewer" resultMap="BaseResultMap">
+        select id, order_id, idle_id, reviewer_id, reviewee_id, reviewer_role, rating, content, credit_delta, create_time
+        from sh_order_review
+        where order_id = #{orderId} and reviewer_id = #{reviewerId}
+        limit 1
+    </select>
+
+    <select id="selectByOrderId" resultMap="BaseResultMap">
+        select id, order_id, idle_id, reviewer_id, reviewee_id, reviewer_role, rating, content, credit_delta, create_time
+        from sh_order_review
+        where order_id = #{orderId}
+        order by create_time asc
+    </select>
+
+    <select id="selectByRevieweeId" resultMap="BaseResultMap">
+        select id, order_id, idle_id, reviewer_id, reviewee_id, reviewer_role, rating, content, credit_delta, create_time
+        from sh_order_review
+        where reviewee_id = #{revieweeId}
+        order by create_time desc
+    </select>
+</mapper>

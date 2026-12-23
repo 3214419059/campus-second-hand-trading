@@ -1,0 +1,19 @@
+# 复制本文件为 application-local.yml（已加入 .gitignore，不会上传仓库），填入您本机的数据库、Redis、OSS 与 DeepSeek 密钥
+spring:
+  datasource:
+    password: your-mysql-password
+  data:
+    redis:
+      password: your-redis-password
+
+aliyun:
+  oss:
+    enabled: true
+    endpoint: oss-cn-beijing.aliyuncs.com
+    access-key-id: your-aliyun-access-key-id
+    access-key-secret: your-aliyun-access-key-secret
+    bucket-name: your-bucket-name
+    custom-domain:
+
+deepseek:
+  api-key: your-deepseek-api-key

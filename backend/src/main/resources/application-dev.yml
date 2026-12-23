@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  config:
+    # 可选自动加载本地私有配置（不提交到 Git 仓库）
+    import: optional:classpath:application-local.yml,optional:file:./application-local.yml
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:second_hand_trading}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:1}
+      timeout: 3s
+
+# 阿里云 OSS 配置（请通过环境变量或 application-local.yml 注入真实密钥）
+aliyun:
+  oss:
+    enabled: ${ALIYUN_OSS_ENABLED:true}
+    endpoint: ${ALIYUN_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+    access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+    bucket-name: ${ALIYUN_OSS_BUCKET_NAME:}
+    custom-domain: ${ALIYUN_OSS_CUSTOM_DOMAIN:}
+
+# DeepSeek Flash 图像识别配置（未配置 API Key 时自动降级为本地语义兜底）
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  proxy-host: ${DEEPSEEK_PROXY_HOST:}
+  proxy-port: ${DEEPSEEK_PROXY_PORT:0}
+
+# 历史本地图片目录与访问基址（仅用于兼容旧测试数据或关闭 OSS 时的本地回退）
+userFilePath: xmtp
+baseUrl: http://localhost:8080
+
+logging:
+  level:
+    com.campus.secondhand: debug
