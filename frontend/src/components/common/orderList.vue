@@ -229,7 +229,7 @@
                             {{ formatDateTime(selectedOrder.createTime) }}
                         </el-descriptions-item>
                         <el-descriptions-item label="交易方式">
-                            {{ selectedOrder.tradeType === 2 ? '在线模拟支付' : '校内当面交易' }}
+                            {{ selectedOrder.tradeType === 2 ? '在线支付' : '校内当面交易' }}
                         </el-descriptions-item>
                         <el-descriptions-item label="约定自提时间">
                             {{ selectedOrder.meetupTime || '暂无' }}

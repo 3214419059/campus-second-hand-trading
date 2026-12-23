@@ -31,6 +31,8 @@ jwt:
   secret: ${JWT_SECRET:campus-secondhand-trading-jwt-secret-key-2026-hs256-secure}
   # Token 有效期（毫秒），默认 24 小时
   expiration: ${JWT_EXPIRATION:86400000}
+  # Redis 黑名单最大 TTL（毫秒），默认 24 小时（86400000ms），防止黑名单长期堆积
+  blacklist-ttl-ms: ${JWT_BLACKLIST_TTL_MS:86400000}
   # Redis Key 前缀：黑名单 & 登录后身份信息缓存
   blacklist-prefix: "auth:token:blacklist:"
   login-user-prefix: "auth:login:user:"

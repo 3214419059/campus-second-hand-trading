@@ -19,7 +19,6 @@
                                 <el-avatar :size="110" :src="userInfo.avatar" class="user-avatar">
                                     <el-icon class="avatar-uploader-icon"><Plus /></el-icon>
                                 </el-avatar>
-                                <div class="avatar-hint">点击更换头像</div>
                             </el-upload>
 
                             <div class="user-info-details-text">
@@ -592,10 +591,11 @@
                                 <el-col :xs="24" :sm="12">
                                     <el-form-item label="手机号码">
                                         <el-input
-                                            placeholder="请输入联系手机号"
+                                            placeholder="请输入 11 位联系手机号"
                                             v-model="addressInfo.consigneePhone"
                                             prefix-icon="Iphone"
-                                            @input="addressInfo.consigneePhone = addressInfo.consigneePhone.replace(/[^\d]/g, '')"
+                                            @input="addressInfo.consigneePhone = addressInfo.consigneePhone.replace(/[^\d]/g, '').slice(0, 11)"
+                                            minlength="11"
                                             maxlength="11"
                                             show-word-limit>
                                         </el-input>
@@ -1359,6 +1359,12 @@ export default {
       });
     },
     saveAddress() {
+      const phone = (this.addressInfo.consigneePhone || '').trim();
+      if (!/^\d{11}$/.test(phone)) {
+        this.$message.error('请输入 11 位数字手机号码');
+        return;
+      }
+      this.addressInfo.consigneePhone = phone;
       if (this.addressInfo.id) {
         this.update(this.addressInfo);
         this.resetAddressForm();
@@ -1426,13 +1432,6 @@ export default {
 .user-avatar {
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
     border: 2px solid #fff;
-}
-
-.avatar-hint {
-    text-align: center;
-    font-size: 12px;
-    color: #909399;
-    margin-top: 6px;
 }
 
 .user-info-details-text {

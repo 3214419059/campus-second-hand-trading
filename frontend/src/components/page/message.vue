@@ -423,7 +423,7 @@
                         <el-form-item label="交易方式">
                             <el-radio-group v-model="quickOrderForm.tradeType">
                                 <el-radio :value="1">校内当面交易</el-radio>
-                                <el-radio :value="2">在线模拟支付</el-radio>
+                                <el-radio :value="2">在线支付</el-radio>
                             </el-radio-group>
                         </el-form-item>
                         <el-form-item label="自提时间">

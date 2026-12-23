@@ -248,7 +248,7 @@
                     </div>
                 </el-card>
 
-                <!-- 确认下单弹窗（支持校内当面交易 / 在线模拟支付与约定自提时间） -->
+                <!-- 确认下单弹窗（支持校内当面交易 / 在线支付与约定自提时间） -->
                 <el-dialog title="确认下单 · 校内自提" v-model="orderDialogVisible" width="500px" center>
                     <el-alert
                         title="下单后系统将第一时间通知卖家，卖家点击「接单」后即为您锁定商品！"
@@ -274,7 +274,7 @@
                         <el-form-item label="交易方式" required>
                             <el-radio-group v-model="orderForm.tradeType">
                                 <el-radio :value="1">校内当面交易（推荐）</el-radio>
-                                <el-radio :value="2">在线模拟支付</el-radio>
+                                <el-radio :value="2">在线支付</el-radio>
                             </el-radio-group>
                         </el-form-item>
                         <el-form-item label="约定自提时间">

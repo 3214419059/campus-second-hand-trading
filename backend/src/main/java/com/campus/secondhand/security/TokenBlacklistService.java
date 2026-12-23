@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
  * JWT 黑名单与在线活跃 Token 管理服务：
  * 1. 记录普通用户活跃 Token 列表，管理员封号时可将其全部 jti 立即写入 Redis 黑名单；
  * 2. 同时写入用户级撤销时间线（revoked-before），兜底拦截封号前签发的全部历史 Token；
- * 3. 单条黑名单过期时间与对应 Token 剩余有效期一致。
+ * 3. Redis 黑名单统一设置不超过 24 小时（jwt.blacklist-ttl-ms）的 TTL，自动过期释放内存，防止 Redis 堆积。
  */
 @Slf4j
 @Service
@@ -115,10 +115,10 @@ public class TokenBlacklistService {
             }
         }
 
-        // 2. 写入用户级撤销时间线 + 封禁状态标记（TTL 与 JWT 有效期一致）
+        // 2. 写入用户级撤销时间线 + 封禁状态标记（TTL 上限固定为 24 小时，避免 Redis 堆积）
         String revokedKey = buildRevokedBeforeKey(userId);
         String bannedKey = buildBannedUserKey(userId);
-        long ttlMs = jwtProperties.getExpiration();
+        long ttlMs = resolveBlacklistTtlMs();
         try {
             stringRedisTemplate.opsForValue().set(revokedKey, String.valueOf(now), ttlMs, TimeUnit.MILLISECONDS);
             stringRedisTemplate.opsForValue().set(bannedKey, "1", ttlMs, TimeUnit.MILLISECONDS);
@@ -228,14 +228,23 @@ public class TokenBlacklistService {
         if (remainingMillis <= 0) {
             return;
         }
+        long ttlMillis = Math.min(remainingMillis, resolveBlacklistTtlMs());
         String key = buildKey(jti);
         try {
-            stringRedisTemplate.opsForValue().set(key, "1", remainingMillis, TimeUnit.MILLISECONDS);
-            log.debug("Token 已写入 Redis 黑名单: key={}, ttlMs={}", key, remainingMillis);
+            stringRedisTemplate.opsForValue().set(key, "1", ttlMillis, TimeUnit.MILLISECONDS);
+            log.debug("Token 已写入 Redis 黑名单: key={}, ttlMs={}", key, ttlMillis);
         } catch (DataAccessException e) {
             log.warn("Redis 不可用，Token 黑名单已降级至本地内存（请确认本地 Redis 服务 6379 已启动）: {}", e.getMessage());
-            fallbackBlacklist.put(key, expireAtMillis);
+            fallbackBlacklist.put(key, System.currentTimeMillis() + ttlMillis);
         }
+    }
+
+    /**
+     * 获取 Redis 黑名单最大 TTL（默认 24 小时 = 86400000 毫秒）
+     */
+    private long resolveBlacklistTtlMs() {
+        long configured = jwtProperties.getBlacklistTtlMs();
+        return configured > 0 ? configured : TimeUnit.HOURS.toMillis(24);
     }
 
     private void removeActiveToken(Long userId, String jti) {

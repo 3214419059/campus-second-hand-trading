@@ -102,13 +102,6 @@
                   </el-button>
                 </div>
               </el-form-item>
-              <el-alert
-                v-if="devCodeTip"
-                :title="`开发模式验证码：${devCodeTip}（已自动填入，5 分钟内有效）`"
-                type="success"
-                :closable="false"
-                show-icon
-                class="dev-code-alert" />
             </el-form>
           </el-tab-pane>
         </el-tabs>
@@ -147,7 +140,6 @@ export default {
       sendingCode: false,
       countdown: 0,
       timer: null,
-      devCodeTip: '',
       pwdForm: {
         accountNumber: '',
         userPassword: ''
@@ -186,11 +178,7 @@ export default {
       }).then(res => {
         this.sendingCode = false;
         if (res.status_code === 1 && res.data) {
-          this.$message.success(res.data.message || '验证码已发送');
-          if (res.data.devCode) {
-            this.devCodeTip = res.data.devCode;
-            this.codeForm.verifyCode = res.data.devCode;
-          }
+          this.$message.success(res.data.message || '验证码已发送至校园邮箱，5分钟内有效');
           this.startCountdown();
         } else {
           this.$message.error(res.msg || '验证码发送失败');
@@ -392,10 +380,6 @@ export default {
 .send-code-btn {
   flex-shrink: 0;
   min-width: 118px;
-}
-
-.dev-code-alert {
-  margin-bottom: 14px;
 }
 
 .submit-btn {

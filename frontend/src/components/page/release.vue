@@ -11,7 +11,7 @@
                                 {{ isEditMode ? '编辑闲置商品' : '发布校园闲置 / 公告' }}
                             </h2>
                             <p class="release-subtitle">
-                                支持 DeepSeek Flash 图像识别智能推荐分类、草稿箱暂存与毕业生一键批量发布
+                                支持 AI 图像识别智能推荐分类、草稿箱暂存与毕业生一键批量发布
                             </p>
                             <div class="mode-switch" v-if="!isEditMode">
                                 <el-radio-group v-model="publishMode" size="large">
@@ -90,7 +90,7 @@
                                         icon="MagicStick"
                                         :loading="classifying"
                                         @click="runAiClassify(imgList[0])">
-                                        {{ classifying ? 'DeepSeek 识别中...' : '重新 AI 识别分类' }}
+                                        {{ classifying ? 'AI 识别中...' : '重新 AI 识别分类' }}
                                     </el-button>
                                 </div>
                                 <div class="image-preview-list">
@@ -115,22 +115,29 @@
                             <!-- AI 分类推荐结果条 -->
                             <div v-if="aiResult" class="ai-result-banner">
                                 <div class="ai-result-top">
-                                    <el-tag :type="aiResult.source === 'deepseek' ? 'success' : 'primary'" effect="dark" size="small">
-                                        {{ aiResult.source === 'deepseek' ? 'DeepSeek Flash 识别' : '智能语义推荐' }}
-                                    </el-tag>
                                     <span class="ai-summary">
                                         推荐分类：<b>{{ aiResult.categoryName }}</b>
                                         ｜ 建议成色：<b>{{ aiResult.suggestedCondition }}</b>
                                         ｜ 置信度 {{ Math.round((aiResult.confidence || 0.8) * 100) }}%
                                     </span>
-                                    <el-button
-                                        v-if="aiResult.suggestedTitle"
-                                        size="small"
-                                        type="primary"
-                                        link
-                                        @click="applyAiTitle">
-                                        使用建议标题「{{ aiResult.suggestedTitle }}」
-                                    </el-button>
+                                    <div class="ai-action-links">
+                                        <el-button
+                                            v-if="aiResult.suggestedTitle"
+                                            size="small"
+                                            type="primary"
+                                            link
+                                            @click="applyAiTitle">
+                                            使用建议标题「{{ aiResult.suggestedTitle }}」
+                                        </el-button>
+                                        <el-button
+                                            v-if="aiResult.suggestedDescription"
+                                            size="small"
+                                            type="primary"
+                                            link
+                                            @click="applyAiDescription">
+                                            填入 AI 详细描述
+                                        </el-button>
+                                    </div>
                                 </div>
                                 <div class="ai-reason">{{ aiResult.reason }}（以下分类与成色已自动预选，您可随时手动修改）</div>
                             </div>
@@ -154,11 +161,26 @@
                                 </el-input>
                             </el-form-item>
 
-                            <el-form-item label="详细描述" required>
+                            <el-form-item required>
+                                <template #label>
+                                    <div class="field-label-with-action">
+                                        <span>详细描述</span>
+                                        <el-button
+                                            v-if="imgList.length > 0"
+                                            size="small"
+                                            type="primary"
+                                            link
+                                            icon="MagicStick"
+                                            :loading="classifying"
+                                            @click="handleAiWriteDescription">
+                                            {{ aiResult && aiResult.suggestedDescription ? 'AI 帮写/重置描述' : 'AI 帮写描述' }}
+                                        </el-button>
+                                    </div>
+                                </template>
                                 <el-input
                                     type="textarea"
                                     :rows="4"
-                                    placeholder="请描述使用时长、成色细节、是否附赠配件以及方便校内自提的时间..."
+                                    placeholder="请描述使用时长、成色细节、是否附赠配件以及方便校内自提的时间（上传图片后也可由 AI 自动帮写）..."
                                     v-model="idleItemInfo.idleDetails"
                                     maxlength="1000"
                                     show-word-limit>
@@ -268,7 +290,7 @@
                     <!-- ==================== 模式二：毕业生批量发布 ==================== -->
                     <div v-else class="batch-section">
                         <el-alert
-                            title="毕业生清仓专线：可一次添加多件闲置统一设置校内自提点，每件传图均支持 DeepSeek Flash 自动识别分类！"
+                            title="毕业生清仓专线：可一次添加多件闲置统一设置校内自提点"
                             type="info"
                             show-icon
                             :closable="false"
@@ -530,8 +552,9 @@ export default {
         this.runAiClassify(response.data);
       }
     },
-    runAiClassify(imageUrl) {
+    runAiClassify(imageUrl, options = {}) {
       if (!imageUrl) return;
+      const forceApplyDescription = !!options.forceApplyDescription;
       this.classifying = true;
       this.$api.classifyImage({
         imageUrl,
@@ -540,13 +563,16 @@ export default {
         this.classifying = false;
         if (res.status_code === 1 && res.data) {
           this.aiResult = res.data;
-          if (!this.idleItemInfo.idleLabel) {
-            this.idleItemInfo.idleLabel = res.data.idleLabel;
+          if (res.data.idleLabel !== undefined && res.data.idleLabel !== null && res.data.idleLabel !== '') {
+            this.idleItemInfo.idleLabel = Number(res.data.idleLabel);
           }
           if (res.data.suggestedCondition) {
             this.idleItemInfo.itemCondition = res.data.suggestedCondition;
           }
-          this.$message.success(`AI 已为您推荐分类：${res.data.categoryName}`);
+          if (res.data.suggestedDescription && (forceApplyDescription || !this.idleItemInfo.idleDetails.trim())) {
+            this.idleItemInfo.idleDetails = res.data.suggestedDescription;
+          }
+          this.$message.success(`AI 已识别并自动选择分类：${res.data.categoryName}`);
         }
       }).catch(() => {
         this.classifying = false;
@@ -555,6 +581,19 @@ export default {
     applyAiTitle() {
       if (this.aiResult && this.aiResult.suggestedTitle) {
         this.idleItemInfo.idleName = this.aiResult.suggestedTitle;
+      }
+    },
+    applyAiDescription() {
+      if (this.aiResult && this.aiResult.suggestedDescription) {
+        this.idleItemInfo.idleDetails = this.aiResult.suggestedDescription;
+        this.$message.success('已填入 AI 生成的详细描述，可按需微调');
+      }
+    },
+    handleAiWriteDescription() {
+      if (this.aiResult && this.aiResult.suggestedDescription) {
+        this.applyAiDescription();
+      } else if (this.imgList.length > 0) {
+        this.runAiClassify(this.imgList[0], { forceApplyDescription: true });
       }
     },
     fileHandleError() {
@@ -641,10 +680,13 @@ export default {
       item.aiHint = 'AI 识别分类中...';
       this.$api.classifyImage({ imageUrl: res.data, hintText: item.idleName || '' }).then(r => {
         if (r.status_code === 1 && r.data) {
-          item.idleLabel = r.data.idleLabel;
+          if (r.data.idleLabel !== undefined && r.data.idleLabel !== null && r.data.idleLabel !== '') {
+            item.idleLabel = Number(r.data.idleLabel);
+          }
           if (r.data.suggestedCondition) item.itemCondition = r.data.suggestedCondition;
           if (!item.idleName && r.data.suggestedTitle) item.idleName = r.data.suggestedTitle;
-          item.aiHint = `AI 推荐：${r.data.categoryName}（${r.data.suggestedCondition}）`;
+          if (!item.idleDetails && r.data.suggestedDescription) item.idleDetails = r.data.suggestedDescription;
+          item.aiHint = `AI 已选：${r.data.categoryName}（${r.data.suggestedCondition}）`;
         } else {
           item.aiHint = '';
         }
@@ -824,9 +866,23 @@ export default {
 .ai-result-top {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 6px;
+}
+
+.ai-action-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.field-label-with-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .ai-summary {

@@ -69,7 +69,7 @@ public class VerifyCodeService {
                 }
             }
         }
-        log.info("【开发模式校园验证码】scene={}, email={}, code={}", scene, normalizedEmail, code);
+        log.info("【校园邮箱验证码】scene={}, email={}, code={}", scene, normalizedEmail, code);
         return code;
     }
 

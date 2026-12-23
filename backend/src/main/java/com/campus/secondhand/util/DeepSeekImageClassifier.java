@@ -9,12 +9,25 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 
@@ -52,6 +65,7 @@ public class DeepSeekImageClassifier {
             请严格以 JSON 格式输出，包含以下字段：
             - idleLabel: 整数(1-6)
             - suggestedTitle: 简短中文商品标题（8-18字）
+            - suggestedDescription: 一段自然真实的校园二手商品详细描述（50-120字），结合图片中可见的物品外观、成色细节与适用场景，语气像在校学生转卖闲置，末尾附一句支持校内当面验货自提的说明，不要编造图片中看不到的具体购买日期或原价
             - suggestedCondition: 成色，仅从 ["全新","99新","95新","9成新","8成新及以下"] 中选一项
             - confidence: 0到1之间的小数
             - reason: 一句简短中文识别理由
@@ -60,6 +74,7 @@ public class DeepSeekImageClassifier {
             {
               "idleLabel": 1,
               "suggestedTitle": "九五新无线蓝牙机械键盘",
+              "suggestedDescription": "闲置自用无线蓝牙机械键盘，外观干净整洁，键帽无明显打油和磨损，日常码字或宿舍办公都很顺手。因近期换新忍痛转出，支持校内当面验货自提，有兴趣的同学欢迎私聊议价。",
               "suggestedCondition": "95新",
               "confidence": 0.94,
               "reason": "图片主体为机械键盘，外观整洁无明显磨损"
@@ -94,10 +109,9 @@ public class DeepSeekImageClassifier {
             return fallbackClassify("", hintText, "未配置 DeepSeek API Key，已启用本地智能推荐（可手动修改）");
         }
         try {
-            HttpClient httpClient = buildHttpClient();
-            String safeMimeType = StringUtils.hasText(mimeType) ? mimeType : "image/jpeg";
-            String base64 = Base64.getEncoder().encodeToString(imageBytes);
-            String dataUrl = "data:" + safeMimeType + ";base64," + base64;
+            DownloadedImage prepared = compressImageIfNeeded(imageBytes, StringUtils.hasText(mimeType) ? mimeType : "image/jpeg");
+            String base64 = Base64.getEncoder().encodeToString(prepared.bytes());
+            String dataUrl = "data:" + prepared.mimeType() + ";base64," + base64;
 
             String prompt = CLASSIFY_PROMPT;
             if (StringUtils.hasText(hintText)) {
@@ -117,40 +131,139 @@ public class DeepSeekImageClassifier {
 
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("model", deepSeekProperties.getModel());
+            // DeepSeek Flash 默认开启高强度思考模式，max_tokens 会同时计入 reasoning_tokens；
+            // 商品分类属于快速结构化识别场景，显式关闭思考模式可将耗时从 10s+/截断降至 ~1s 并避免 JSON 被截断
+            payload.put("thinking", Map.of("type", "disabled"));
             payload.put("messages", List.of(
                     Map.of("role", "system", "content", SYSTEM_PROMPT.trim()),
                     Map.of("role", "user", "content", userContent)
             ));
             payload.put("response_format", Map.of("type", "json_object"));
             payload.put("temperature", 0.2);
-            payload.put("max_tokens", 512);
+            payload.put("max_tokens", 1024);
 
             String url = deepSeekProperties.getBaseUrl().replaceAll("/+$", "") + "/chat/completions";
+            String apiKey = deepSeekProperties.resolveApiKey();
+            String requestJson = objectMapper.writeValueAsString(payload);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(deepSeekProperties.getTimeoutSeconds()))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + deepSeekProperties.getApiKey().trim())
-                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
-                    .build();
+            log.debug("调用 DeepSeek Flash 图像识别: url={}, model={}, key={}, imgBytes={}",
+                    url, deepSeekProperties.getModel(), maskApiKey(apiKey), prepared.bytes().length);
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = sendWithRetry(url, apiKey, requestJson);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.warn("DeepSeek Chat Completions API 返回非 2xx 状态: status={}, body={}",
-                        response.statusCode(), response.body());
+                log.warn("DeepSeek Chat Completions API 返回非 2xx 状态: status={}, key={}, body={}",
+                        response.statusCode(), maskApiKey(apiKey), response.body());
                 return fallbackClassify("", hintText, "DeepSeek 接口返回状态 " + response.statusCode() + "，已回退本地推荐");
             }
 
             String outputText = extractOutputText(response.body());
             if (!StringUtils.hasText(outputText)) {
+                log.warn("DeepSeek 返回空 content，原始响应: {}", response.body());
                 return fallbackClassify("", hintText, "DeepSeek 未返回可解析文本，已回退本地推荐");
             }
-            return parseResultJson(outputText);
+            try {
+                return parseResultJson(outputText);
+            } catch (Exception parseEx) {
+                log.warn("DeepSeek 返回 JSON 解析失败，outputText={}, err={}", outputText, parseEx.getMessage());
+                return fallbackClassify("", hintText, "DeepSeek 识别结果格式异常，已回退本地推荐（可手动选择）");
+            }
         } catch (Exception e) {
-            log.warn("DeepSeek Flash 图像识别异常，已降级: {}", e.getMessage());
-            return fallbackClassify("", hintText, "DeepSeek 网络请求异常，已回退本地推荐（可手动选择）");
+            log.warn("DeepSeek Flash 图像识别网络/调用异常，已降级: {} - {}",
+                    e.getClass().getSimpleName(), e.getMessage(), e);
+            return fallbackClassify("", hintText, "DeepSeek 网络请求异常（" + e.getClass().getSimpleName() + "），已回退本地推荐（可手动选择）");
         }
+    }
+
+    /**
+     * 发送 DeepSeek HTTP 请求，遇到对端瞬断（EOFException / header parser received no bytes）自动重建连接重试一次
+     */
+    private HttpResponse<String> sendWithRetry(String url, String apiKey, String requestJson) throws Exception {
+        IOException lastIo = null;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                HttpClient httpClient = buildHttpClient();
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofSeconds(deepSeekProperties.getTimeoutSeconds()))
+                        .header("Content-Type", "application/json; charset=UTF-8")
+                        .header("Accept", "application/json")
+                        .header("Authorization", "Bearer " + apiKey)
+                        .POST(HttpRequest.BodyPublishers.ofString(requestJson, StandardCharsets.UTF_8))
+                        .build();
+                return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            } catch (IOException ioe) {
+                lastIo = ioe;
+                if (attempt < 2) {
+                    log.warn("DeepSeek 第 {} 次请求发生连接异常（{}），300ms 后自动重试...", attempt, ioe.getMessage());
+                    Thread.sleep(300);
+                }
+            }
+        }
+        throw lastIo;
+    }
+
+    /**
+     * 对大于 300KB 的图片进行等比缩放与 JPEG 压缩（最长边 <= 1024px），大幅降低 Base64 传输体积和断连概率
+     */
+    private DownloadedImage compressImageIfNeeded(byte[] rawBytes, String mimeType) {
+        if (rawBytes == null || rawBytes.length <= 300 * 1024) {
+            return new DownloadedImage(rawBytes, mimeType);
+        }
+        try {
+            BufferedImage src = ImageIO.read(new ByteArrayInputStream(rawBytes));
+            if (src == null) {
+                return new DownloadedImage(rawBytes, mimeType);
+            }
+            int maxDim = 1024;
+            int w = src.getWidth();
+            int h = src.getHeight();
+            double scale = Math.min(1.0, (double) maxDim / Math.max(w, h));
+            int targetW = Math.max(1, (int) Math.round(w * scale));
+            int targetH = Math.max(1, (int) Math.round(h * scale));
+
+            BufferedImage rgb = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = rgb.createGraphics();
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, targetW, targetH);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(src, 0, 0, targetW, targetH, null);
+            g.dispose();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
+            if (writers.hasNext()) {
+                ImageWriter writer = writers.next();
+                try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
+                    writer.setOutput(ios);
+                    ImageWriteParam param = writer.getDefaultWriteParam();
+                    if (param.canWriteCompressed()) {
+                        param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+                        param.setCompressionQuality(0.82f);
+                    }
+                    writer.write(null, new IIOImage(rgb, null, null), param);
+                } finally {
+                    writer.dispose();
+                }
+            } else {
+                ImageIO.write(rgb, "jpeg", baos);
+            }
+
+            byte[] compressed = baos.toByteArray();
+            if (compressed.length > 0 && compressed.length < rawBytes.length) {
+                log.debug("已压缩待识别图片: {} bytes -> {} bytes ({}x{})", rawBytes.length, compressed.length, targetW, targetH);
+                return new DownloadedImage(compressed, "image/jpeg");
+            }
+        } catch (Exception ex) {
+            log.debug("图片压缩跳过，将使用原图: {}", ex.getMessage());
+        }
+        return new DownloadedImage(rawBytes, mimeType);
+    }
+
+    private String maskApiKey(String key) {
+        if (!StringUtils.hasText(key) || key.length() <= 10) {
+            return "***";
+        }
+        return key.substring(0, 6) + "..." + key.substring(key.length() - 4);
     }
 
     /**
@@ -184,6 +297,11 @@ public class DeepSeekImageClassifier {
         if (cleanJson.startsWith("```")) {
             cleanJson = cleanJson.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "").trim();
         }
+        int firstBrace = cleanJson.indexOf('{');
+        int lastBrace = cleanJson.lastIndexOf('}');
+        if (firstBrace >= 0 && lastBrace > firstBrace) {
+            cleanJson = cleanJson.substring(firstBrace, lastBrace + 1);
+        }
         JsonNode node = objectMapper.readTree(cleanJson);
         int label = node.path("idleLabel").asInt(3);
         if (!CAMPUS_CATEGORIES.containsKey(label)) {
@@ -194,13 +312,21 @@ public class DeepSeekImageClassifier {
             condition = "9成新";
         }
         double confidence = Math.max(0.0, Math.min(1.0, node.path("confidence").asDouble(0.85)));
+        String categoryName = CAMPUS_CATEGORIES.get(label);
+        String suggestedTitle = node.path("suggestedTitle").asText("校园闲置好物");
+        String reason = node.path("reason").asText("图像智能识别推荐");
+        String suggestedDescription = node.path("suggestedDescription").asText("").trim();
+        if (!StringUtils.hasText(suggestedDescription)) {
+            suggestedDescription = buildDefaultDescription(categoryName, suggestedTitle, condition, reason);
+        }
         return ImageClassifyVo.builder()
                 .idleLabel(label)
-                .categoryName(CAMPUS_CATEGORIES.get(label))
-                .suggestedTitle(node.path("suggestedTitle").asText("校园闲置好物"))
+                .categoryName(categoryName)
+                .suggestedTitle(suggestedTitle)
+                .suggestedDescription(suggestedDescription)
                 .suggestedCondition(condition)
                 .confidence(confidence)
-                .reason(node.path("reason").asText("DeepSeek Flash 多模态识别推荐"))
+                .reason(reason)
                 .source("deepseek")
                 .build();
     }
@@ -268,15 +394,32 @@ public class DeepSeekImageClassifier {
             label = 4;
         }
 
+        String categoryName = CAMPUS_CATEGORIES.get(label);
         return ImageClassifyVo.builder()
                 .idleLabel(label)
-                .categoryName(CAMPUS_CATEGORIES.get(label))
+                .categoryName(categoryName)
                 .suggestedTitle(suggestedTitle)
+                .suggestedDescription(buildDefaultDescription(categoryName, suggestedTitle, "9成新", ""))
                 .suggestedCondition("9成新")
                 .confidence(0.60)
                 .reason(fallbackReason)
                 .source("fallback")
                 .build();
+    }
+
+    private String buildDefaultDescription(String categoryName, String title, String condition, String reason) {
+        if ("校园公告".equals(categoryName)) {
+            return "校园信息发布：" + title + "。具体详情欢迎私信沟通联系，谢谢同学们转发支持！";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("校内闲置转出「").append(title).append("」，成色约").append(condition).append("，");
+        if (StringUtils.hasText(reason) && !reason.contains("回退") && !reason.contains("未配置")) {
+            sb.append(reason).append("，");
+        } else {
+            sb.append("日常爱惜使用，整体状态良好，");
+        }
+        sb.append("支持校内当面验货自提，欢迎有需要的同学私聊沟通！");
+        return sb.toString();
     }
 
     private boolean matchesAny(String text, String... keywords) {

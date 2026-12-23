@@ -30,6 +30,11 @@ public class ImageClassifyVo {
     private String suggestedTitle;
 
     /**
+     * AI 帮写的商品详细描述（贴合校园二手交易场景，可直接填入或微调）
+     */
+    private String suggestedDescription;
+
+    /**
      * AI 建议的商品成色（全新/99新/95新/9成新/8成新及以下）
      */
     private String suggestedCondition;

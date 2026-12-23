@@ -36,12 +36,9 @@ public class UserController {
      */
     @PostMapping("send-code")
     public ResultVo<?> sendCode(@Valid @RequestBody SendVerifyCodeDTO dto) {
-        String devCode = verifyCodeService.sendCode(dto.getScene(), dto.getCampusEmail());
+        verifyCodeService.sendCode(dto.getScene(), dto.getCampusEmail());
         Map<String, Object> data = new HashMap<>();
-        data.put("message", devCode == null ? "验证码已发送至校园邮箱，5分钟内有效" : "开发模式模拟发送成功，5分钟内有效");
-        if (devCode != null) {
-            data.put("devCode", devCode);
-        }
+        data.put("message", "验证码已发送至校园邮箱，5分钟内有效");
         return ResultVo.success(data);
     }
 

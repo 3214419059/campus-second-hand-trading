@@ -53,10 +53,12 @@
             <el-col :xs="24" :sm="12">
               <el-form-item label="手机号（登录账号）" required>
                 <el-input
-                  placeholder="11 位手机号"
+                  placeholder="请输入 11 位手机号"
+                  minlength="11"
                   maxlength="11"
+                  show-word-limit
                   v-model="userInfo.accountNumber"
-                  @input="userInfo.accountNumber = userInfo.accountNumber.replace(/[^\d]/g, '')"
+                  @input="userInfo.accountNumber = userInfo.accountNumber.replace(/[^\d]/g, '').slice(0, 11)"
                   clearable>
                   <template #prefix><el-icon><Phone /></el-icon></template>
                 </el-input>
@@ -113,14 +115,6 @@
               </el-button>
             </div>
           </el-form-item>
-
-          <el-alert
-            v-if="devCodeTip"
-            :title="`开发模式验证码：${devCodeTip}（已自动填入，5 分钟内有效）`"
-            type="success"
-            :closable="false"
-            show-icon
-            style="margin-bottom: 14px;" />
 
           <el-row :gutter="14">
             <el-col :xs="24" :sm="12">
@@ -179,7 +173,6 @@ export default {
       sendingCode: false,
       countdown: 0,
       timer: null,
-      devCodeTip: '',
       emailPrefix: '',
       userInfo: {
         accountNumber: '',
@@ -222,11 +215,7 @@ export default {
       }).then(res => {
         this.sendingCode = false;
         if (res.status_code === 1 && res.data) {
-          this.$message.success(res.data.message || '验证码已发送');
-          if (res.data.devCode) {
-            this.devCodeTip = res.data.devCode;
-            this.userInfo.verifyCode = res.data.devCode;
-          }
+          this.$message.success(res.data.message || '验证码已发送至校园邮箱，5分钟内有效');
           this.countdown = 60;
           if (this.timer) clearInterval(this.timer);
           this.timer = setInterval(() => {

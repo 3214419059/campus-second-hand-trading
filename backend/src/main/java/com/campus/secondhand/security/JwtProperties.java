@@ -23,6 +23,11 @@ public class JwtProperties {
     private long expiration = 86400000L;
 
     /**
+     * Redis 黑名单相关 Key 的最大 TTL（毫秒），默认 24 小时，避免黑名单长期驻留造成 Redis 堆积
+     */
+    private long blacklistTtlMs = 86400000L;
+
+    /**
      * Redis 中 Token 黑名单 Key 前缀
      */
     private String blacklistPrefix = "auth:token:blacklist:";

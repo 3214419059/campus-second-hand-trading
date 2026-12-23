@@ -17,6 +17,12 @@ public class DeepSeekProperties {
 
     private String apiKey;
 
+    /**
+     * 本地私有配置专用 Key（用于 application-local.yml），优先级高于系统环境变量 DEEPSEEK_API_KEY，
+     * 防止本机残留的旧 DEEPSEEK_API_KEY 环境变量通过 Spring Boot 松散绑定覆盖本地配置导致 401
+     */
+    private String localApiKey;
+
     private String model = "deepseek-flash";
 
     private String baseUrl = "https://api.deepseek.com";
@@ -27,7 +33,14 @@ public class DeepSeekProperties {
 
     private int proxyPort = 0;
 
+    public String resolveApiKey() {
+        if (StringUtils.hasText(localApiKey)) {
+            return localApiKey.trim();
+        }
+        return StringUtils.hasText(apiKey) ? apiKey.trim() : "";
+    }
+
     public boolean isConfigured() {
-        return enabled && StringUtils.hasText(apiKey);
+        return enabled && StringUtils.hasText(resolveApiKey());
     }
 }

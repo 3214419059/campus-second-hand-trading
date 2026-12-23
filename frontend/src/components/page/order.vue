@@ -14,7 +14,7 @@
                                 校内当面交易
                             </el-tag>
                             <el-tag v-else type="primary" effect="plain" size="small">
-                                在线模拟支付
+                                在线支付
                             </el-tag>
                             <el-tag v-if="orderInfo.idleItem && orderInfo.idleItem.idleStatus === 4" type="warning" effect="light" size="small">
                                 商品已锁定
@@ -162,7 +162,7 @@
                                 <div class="group-title">交易与结算</div>
                                 <div class="order-info-item">
                                     <span class="info-label">交易方式：</span>
-                                    <span>{{ orderInfo.tradeType === 2 ? '在线模拟支付 + 校内自提' : '校内当面验货交易' }}</span>
+                                    <span>{{ orderInfo.tradeType === 2 ? '在线支付 + 校内自提' : '校内当面验货交易' }}</span>
                                 </div>
                                 <div class="order-info-item">
                                     <span class="info-label">支付状态：</span>
@@ -234,7 +234,7 @@
                                         icon="Wallet"
                                         :loading="actionLoading"
                                         @click="handlePayOrder">
-                                        在线模拟支付
+                                        在线支付
                                     </el-button>
                                 </template>
                             </template>
@@ -261,7 +261,7 @@
                                         icon="Wallet"
                                         :loading="actionLoading"
                                         @click="handlePayOrder">
-                                        在线模拟支付
+                                        在线支付
                                     </el-button>
                                     <el-button type="success" round icon="Check" :loading="actionLoading" @click="handleConfirmReceipt">
                                         当面验货无误 · 确认收货
@@ -754,7 +754,7 @@ export default {
       });
     },
     handlePayOrder() {
-      this.$confirm(`模拟在线支付 ¥${this.orderInfo.orderPrice}，是否确认支付？`, '模拟在线支付', {
+      this.$confirm(`确认在线支付 ¥${this.orderInfo.orderPrice} 吗？`, '在线支付确认', {
         confirmButtonText: '确认支付',
         cancelButtonText: '暂不支付（当面交易）',
         type: 'warning'
@@ -764,7 +764,7 @@ export default {
           this.actionLoading = false;
           if (res.status_code === 1) {
             this.applyOrderData(res.data);
-            this.$message.success('在线模拟支付成功！');
+            this.$message.success('在线支付成功！');
           } else {
             this.$message.error(res.msg || '支付失败');
           }

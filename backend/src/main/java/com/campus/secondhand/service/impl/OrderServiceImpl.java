@@ -91,7 +91,7 @@ public class OrderServiceImpl implements OrderService {
             redisCacheService.evictStatsTrading();
             User buyer = userMapper.selectByPrimaryKey(orderModel.getUserId());
             String buyerName = buyer != null && StringUtils.hasText(buyer.getNickname()) ? buyer.getNickname() : "校园买家";
-            String tradeLabel = Objects.equals(orderModel.getTradeType(), Order.TRADE_TYPE_ONLINE_PAY) ? "在线模拟支付" : "校内当面交易";
+            String tradeLabel = Objects.equals(orderModel.getTradeType(), Order.TRADE_TYPE_ONLINE_PAY) ? "在线支付" : "校内当面交易";
             notificationService.notify(
                     target.getUserId(),
                     Notification.TYPE_ORDER,

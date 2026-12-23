@@ -4,8 +4,10 @@
             <h2 class="page-title">用户管理</h2>
             <div v-show="mode != 3" class="search-container">
                 <el-input 
-                    placeholder="搜索用户账号..." 
+                    placeholder="搜索 11 位用户手机号..." 
                     v-model="searchValue" 
+                    maxlength="11"
+                    @input="searchValue = searchValue.replace(/[^\d]/g, '').slice(0, 11)"
                     @keyup.enter="searchIdle"
                     prefix-icon="Search"
                     clearable

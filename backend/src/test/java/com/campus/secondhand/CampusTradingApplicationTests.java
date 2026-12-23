@@ -149,6 +149,9 @@ class CampusTradingApplicationTests {
 
         tokenBlacklistService.blacklist(parsed);
         assertTrue(tokenBlacklistService.isBlacklisted(parsed.getJti()));
+        Long blacklistTtlSec = redisCacheService.getExpireSeconds("auth:token:blacklist:" + parsed.getJti());
+        assertNotNull(blacklistTtlSec);
+        assertTrue(blacklistTtlSec > 0 && blacklistTtlSec <= 86400, "黑名单 TTL 应不超过 24 小时，实际: " + blacklistTtlSec);
     }
 
     @Test
@@ -392,7 +395,7 @@ class CampusTradingApplicationTests {
                       "index": 0,
                       "message": {
                         "role": "assistant",
-                        "content": "```json\\n{\\"idleLabel\\": 1, \\"suggestedTitle\\": \\"九五新机械键盘\\", \\"suggestedCondition\\": \\"95新\\", \\"confidence\\": 0.96, \\"reason\\": \\"识别到机械键盘外观\\"}\\n```"
+                        "content": "```json\\n{\\"idleLabel\\": 1, \\"suggestedTitle\\": \\"九五新机械键盘\\", \\"suggestedDescription\\": \\"自用无线机械键盘，外观整洁无明显磨损，支持校内当面验货自提。\\", \\"suggestedCondition\\": \\"95新\\", \\"confidence\\": 0.96, \\"reason\\": \\"识别到机械键盘外观\\"}\\n```"
                       }
                     }
                   ]
@@ -404,6 +407,8 @@ class CampusTradingApplicationTests {
         assertEquals(1, parsed1.getIdleLabel());
         assertEquals("数码科技", parsed1.getCategoryName());
         assertEquals("九五新机械键盘", parsed1.getSuggestedTitle());
+        assertNotNull(parsed1.getSuggestedDescription());
+        assertTrue(parsed1.getSuggestedDescription().contains("机械键盘"));
         assertEquals("95新", parsed1.getSuggestedCondition());
         assertEquals(0.96, parsed1.getConfidence(), 0.001);
         assertEquals("deepseek", parsed1.getSource());
@@ -434,6 +439,7 @@ class CampusTradingApplicationTests {
         assertEquals(3, parsed2.getIdleLabel()); // 非法标签默认归类 3
         assertEquals("9成新", parsed2.getSuggestedCondition()); // 非法成色默认归类 9成新
         assertEquals(1.0, parsed2.getConfidence(), 0.001); // 置信度钳制上限 1.0
+        assertNotNull(parsed2.getSuggestedDescription()); // 未提供描述时自动生成兜底文案
         assertEquals("deepseek", parsed2.getSource());
     }
 
